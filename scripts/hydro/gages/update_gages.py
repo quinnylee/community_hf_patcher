@@ -1,9 +1,9 @@
 import csv
 import sqlite3
 
-GAGE_CSV = "/workspace/gage_replacements.csv"
-HYDROFABRIC_PATH = '/raw_hf/conus_nextgen.gpkg'
-
+GAGE_CSV = "./gage_replacements.csv"
+HYDROFABRIC_PATH = '/Users/qylee/.ngiab/hydrofabric/v2.2/conus_nextgen_new.gpkg'
+PREFIX = "gages-"
 
 def update_gages_in_bulk(conn: sqlite3.Connection, updates):
     # Prepare batched updates
@@ -58,12 +58,14 @@ def update_gages_in_bulk(conn: sqlite3.Connection, updates):
 
 def main():
     with sqlite3.connect(HYDROFABRIC_PATH) as conn:
+        conn.enable_load_extension(True)
+        conn.load_extension("/opt/homebrew/lib/mod_spatialite.dylib")
         conn.isolation_level = "EXCLUSIVE"  # Use a single transaction
         with open(GAGE_CSV, 'r') as csvfile:
             updates = []
             for row in csv.DictReader(csvfile):
-                gage_id = row["gage_id"]
-                wb_id = row["replacement_fp_id"]
+                gage_id = row["gage_id"].strip().removeprefix(PREFIX)
+                wb_id = row["replacement_fp_id"].strip()
 
                 # Fetch downstream nexus (cache results if possible)
                 nex = conn.execute(
